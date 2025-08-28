@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Pendataan Kebutuhan Perbaikan Fasilitas</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2 { margin-top: 30px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f2f2f2; }
+    .actions button { margin-right: 5px; }
+    footer { text-align:center; margin-top:20px; padding:10px; font-size:14px; color:#555; }
+  </style>
+</head>
+<body>
+  <h1>Pendataan Kebutuhan Perbaikan Fasilitas</h1>
+  <label for="kategori">Pilih Kategori:</label>
+  <select id="kategori" onchange="gantiKategori()">
+    <option value="">-- Pilih --</option>
+    <option>Akom A</option>
+    <option>Akom B</option>
+    <option>Fasilitas Masjid</option>
+    <option>Biliard</option>
+    <option>Laundry</option>
+    <option>Kantin A</option>
+    <option>Kantin B</option>
+    <option>Admin</option>
+    <option>Warehouse</option>
+    <option>Rechall</option>
+    <option>Klinik</option>
+    <option>Maintenance</option>
+    <option>Centar Control Room</option>
+    <option>Laboraturium</option>
+    <option>Fire Shelter</option>
+    <option>Project Office</option>
+    <option>Portacome</option>
+    <option>Pos Security</option>
+    <option>Gudang PFO</option>
+  </select>
+
+  <div id="formInput" style="margin-top:20px; display:none;">
+    <h2 id="judulKategori"></h2>
+    <form onsubmit="tambahData(event)">
+      <input type="text" id="no" placeholder="Nomor" required>
+      <input type="text" id="nama" placeholder="Nama Barang" required>
+      <input type="text" id="merek" placeholder="Merek/Type">
+      <input type="text" id="volume" placeholder="Volume">
+      <input type="number" id="jumlah" placeholder="Jumlah" required>
+      <input type="text" id="keterangan" placeholder="Keterangan">
+      <button type="submit">Tambah</button>
+    </form>
+
+    <table id="tabelData">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Nama Barang</th>
+          <th>Merek/Type</th>
+          <th>Volume</th>
+          <th>Jumlah</th>
+          <th>Stok Cadangan (10%)</th>
+          <th>Keterangan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div id="rekapKategori"></div>
+  </div>
+
+  <div style="margin-top:20px;">
+    <button onclick="downloadExcel()">Download Excel</button>
+  </div>
+
+  <div id="rekapKeseluruhan" style="margin-top:30px;"></div>
+
+  <footer>
+    © 2025 Bari Gumanti. All Rights Reserved.
+  </footer>
+
+  <script>
+    let data = {};
+    let kategoriAktif = "";
+
+    function gantiKategori() {
+      const kategori = document.getElementById("kategori").value;
+      if (!kategori) {
+        document.getElementById("formInput").style.display = "none";
+        return;
+      }
+      kategoriAktif = kategori;
+      if (!data[kategori]) data[kategori] = [];
+      document.getElementById("judulKategori").innerText = "Kategori: " + kategori;
+      document.getElementById("formInput").style.display = "block";
+      renderTable();
+    }
+
+    function tambahData(e) {
+      e.preventDefault();
+      const no = document.getElementById("no").value;
+      const nama = document.getElementById("nama").value;
+      const merek = document.getElementById("merek").value;
+      const volume = document.getElementById("volume").value;
+      const jumlah = parseInt(document.getElementById("jumlah").value);
+      const stok = Math.ceil(jumlah * 0.1);
+      const ket = document.getElementById("keterangan").value;
+
+      data[kategoriAktif].push({ no, nama, merek, volume, jumlah, stok, ket });
+      renderTable();
+      e.target.reset();
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector("#tabelData tbody");
+      tbody.innerHTML = "";
+      let totalJumlah = 0;
+      let totalStok = 0;
+      data[kategoriAktif].forEach((item, index) => {
+        totalJumlah += item.jumlah;
+        totalStok += item.stok;
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.no}</td>
+            <td>${item.nama}</td>
+            <td>${item.merek}</td>
+            <td>${item.volume}</td>
+            <td>${item.jumlah}</td>
+            <td>${item.stok}</td>
+            <td>${item.ket}</td>
+            <td class="actions">
+              <button onclick="editData(${index})">Edit</button>
+              <button onclick="hapusData(${index})">Hapus</button>
+            </td>
+          </tr>`;
+      });
+      const persen = totalJumlah ? ((totalStok / totalJumlah) * 100).toFixed(2) : 0;
+      document.getElementById("rekapKategori").innerHTML =
+        `<p><b>Total Jumlah:</b> ${totalJumlah} | <b>Total Stok Cadangan:</b> ${totalStok} | <b>Persentase:</b> ${persen}%</p>`;
+
+      renderRekapKeseluruhan();
+    }
+
+    function editData(index) {
+      const item = data[kategoriAktif][index];
+      document.getElementById("no").value = item.no;
+      document.getElementById("nama").value = item.nama;
+      document.getElementById("merek").value = item.merek;
+      document.getElementById("volume").value = item.volume;
+      document.getElementById("jumlah").value = item.jumlah;
+      document.getElementById("keterangan").value = item.ket;
+      data[kategoriAktif].splice(index, 1);
+      renderTable();
+    }
+
+    function hapusData(index) {
+      data[kategoriAktif].splice(index, 1);
+      renderTable();
+    }
+
+    function renderRekapKeseluruhan() {
+      let totalJumlahAll = 0;
+      let totalStokAll = 0;
+      for (let kat in data) {
+        data[kat].forEach(item => {
+          totalJumlahAll += item.jumlah;
+          totalStokAll += item.stok;
+        });
+      }
+      const persen = totalJumlahAll ? ((totalStokAll / totalJumlahAll) * 100).toFixed(2) : 0;
+      document.getElementById("rekapKeseluruhan").innerHTML =
+        `<h2>Rekap Keseluruhan</h2>
+         <p><b>Total Jumlah:</b> ${totalJumlahAll} | <b>Total Stok Cadangan:</b> ${totalStokAll} | <b>Persentase:</b> ${persen}%</p>`;
+    }
+
+    function downloadExcel() {
+      const wb = XLSX.utils.book_new();
+      for (let kat in data) {
+        const ws = XLSX.utils.json_to_sheet(data[kat]);
+        XLSX.utils.book_append_sheet(wb, ws, kat);
+      }
+      // Sheet ringkasan
+      const ringkasan = [];
+      let totalJumlahAll = 0;
+      let totalStokAll = 0;
+      for (let kat in data) {
+        let jumlah = 0, stok = 0;
+        data[kat].forEach(item => { jumlah += item.jumlah; stok += item.stok; });
+        totalJumlahAll += jumlah;
+        totalStokAll += stok;
+        ringkasan.push({ Kategori: kat, Jumlah: jumlah, Stok: stok, Persentase: jumlah ? (stok/jumlah*100).toFixed(2)+"%" : "0%" });
+      }
+      ringkasan.push({ Kategori: "TOTAL", Jumlah: totalJumlahAll, Stok: totalStokAll, Persentase: totalJumlahAll ? (totalStokAll/totalJumlahAll*100).toFixed(2)+"%" : "0%" });
+      const wsRingkasan = XLSX.utils.json_to_sheet(ringkasan);
+      XLSX.utils.book_append_sheet(wb, wsRingkasan, "Ringkasan");
+
+      XLSX.writeFile(wb, "pendataan_fasilitas.xlsx");
+    }
+  </script>
+</body>
+</html>
